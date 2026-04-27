@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Smart Heat Control</title>
+  <meta name="theme-color" content="#1B1147" />
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="hero-card">
+      <div class="hero-copy">
+        <div class="badge">TELEGRAM MINI APP</div>
+        <h1>Умное отопление</h1>
+        <p class="subtitle">
+          Мини-приложение для управления зонами отопления, режимами работы, расписанием и параметрами климата.
+        </p>
+      </div>
+      <div class="hero-art">
+        <div class="orb orb-a"></div>
+        <div class="orb orb-b"></div>
+        <div class="orb orb-c"></div>
+      </div>
+    </header>
+
+    <section id="link-screen" class="screen-card">
+      <div class="section-head">
+        <div>
+          <div class="kicker">Первичная настройка</div>
+          <h2>Подключение узла управления</h2>
+        </div>
+        <div class="chip chip-blue">Ожидание ввода</div>
+      </div>
+
+      <p class="muted">
+        Для открытия панели введи идентификатор узла управления в формате ссылки.
+      </p>
+
+      <label class="field-label" for="gatewayLink">Идентификатор узла</label>
+      <input id="gatewayLink" class="neon-input" type="text" placeholder="https://gateway.local/node/thermo-main" />
+
+      <div id="accessError" class="error-box hidden"></div>
+
+      <div class="button-row">
+        <button id="connectBtn" class="btn btn-primary">Подключить</button>
+        <button id="exampleBtn" class="btn btn-secondary">Подставить пример</button>
+      </div>
+
+      <div class="tip-card">
+        <div class="tip-title">Формат ввода</div>
+        <div class="tip-text">
+          Значение должно начинаться с <b>http://</b> или <b>https://</b> и быть похоже на адрес узла управления.
+        </div>
+      </div>
+    </section>
+
+    <section id="dashboard-screen" class="hidden">
+      <div class="grid-top">
+        <div class="panel panel-main">
+          <div class="section-head">
+            <div>
+              <div class="kicker">Панель управления</div>
+              <h2 id="roomTitle">Гостиная</h2>
+            </div>
+            <div class="chip chip-green">Связь активна</div>
+          </div>
+
+          <div class="temp-cluster">
+            <div class="temp-box current">
+              <span class="temp-box-label">Текущая</span>
+              <span id="currentTemp" class="temp-box-value">21.4°C</span>
+            </div>
+            <div class="temp-box target">
+              <span class="temp-box-label">Целевая</span>
+              <span id="targetTemp" class="temp-box-value">22.0°C</span>
+            </div>
+          </div>
+
+          <div class="stat-grid">
+            <div class="stat-card stat-pink">
+              <span class="stat-name">Клапан</span>
+              <span id="valveValue" class="stat-value">36%</span>
+            </div>
+            <div class="stat-card stat-blue">
+              <span class="stat-name">Батарея</span>
+              <span id="batteryValue" class="stat-value">88%</span>
+            </div>
+            <div class="stat-card stat-violet">
+              <span class="stat-name">Zigbee</span>
+              <span id="signalValue" class="stat-value">84%</span>
+            </div>
+            <div class="stat-card stat-orange">
+              <span class="stat-name">Влажность</span>
+              <span id="humidityValue" class="stat-value">43%</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel panel-rooms">
+          <div class="section-head">
+            <div>
+              <div class="kicker">Зоны</div>
+              <h2>Комнаты</h2>
+            </div>
+            <button id="refreshBtn" class="mini-btn">Обновить</button>
+          </div>
+          <div id="roomList" class="room-list"></div>
+        </div>
+      </div>
+
+      <div class="grid-middle">
+        <div class="panel">
+          <div class="section-head">
+            <div>
+              <div class="kicker">Температура</div>
+              <h2>Управление</h2>
+            </div>
+          </div>
+
+          <div class="temp-control">
+            <button class="circle-btn" data-temp-action="-0.5">−</button>
+            <div class="preset-grid">
+              <button class="preset-btn" data-preset="18">18°C</button>
+              <button class="preset-btn" data-preset="20">20°C</button>
+              <button class="preset-btn" data-preset="21">21°C</button>
+              <button class="preset-btn active" data-preset="22">22°C</button>
+              <button class="preset-btn" data-preset="24">24°C</button>
+              <button class="preset-btn" data-preset="26">26°C</button>
+            </div>
+            <button class="circle-btn" data-temp-action="+0.5">+</button>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="section-head">
+            <div>
+              <div class="kicker">Режим</div>
+              <h2>Сценарии работы</h2>
+            </div>
+          </div>
+          <div id="modeGrid" class="mode-grid">
+            <button class="mode-btn active" data-mode="comfort">Комфорт</button>
+            <button class="mode-btn" data-mode="eco">Эко</button>
+            <button class="mode-btn" data-mode="auto">Авто</button>
+            <button class="mode-btn" data-mode="boost">Буст</button>
+            <button class="mode-btn" data-mode="off">Выкл</button>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="section-head">
+            <div>
+              <div class="kicker">Расписание</div>
+              <h2>Быстрые сценарии</h2>
+            </div>
+            <label class="switch">
+              <input id="scheduleToggle" type="checkbox" />
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="schedule-grid">
+            <button class="schedule-btn sunrise" data-schedule="morning">Утро 22°C</button>
+            <button class="schedule-btn day" data-schedule="day">День 20°C</button>
+            <button class="schedule-btn night" data-schedule="night">Ночь 18°C</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-bottom">
+        <div class="panel">
+          <div class="section-head">
+            <div>
+              <div class="kicker">Связь</div>
+              <h2>Параметры узла</h2>
+            </div>
+            <button id="changeLinkBtn" class="mini-btn">Изменить</button>
+          </div>
+          <div id="linkValue" class="link-box">https://gateway.local/node/thermo-main</div>
+          <p class="muted small">Значение хранится локально внутри приложения.</p>
+        </div>
+
+        <div class="panel">
+          <div class="section-head">
+            <div>
+              <div class="kicker">Журнал</div>
+              <h2>История действий</h2>
+            </div>
+          </div>
+          <div id="logList" class="log-list"></div>
+        </div>
+      </div>
+
+      <div class="bottom-actions">
+        <button id="sendToChatBtn" class="btn btn-primary">Отправить параметры в чат</button>
+      </div>
+    </section>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
